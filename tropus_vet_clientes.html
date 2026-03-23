@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tropus Vet — Distribuição de Clientes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0f1a;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --card: #141c2e;
+  --border: rgba(255,255,255,0.07);
+  --accent: #38bdf8;
+  --accent2: #0ea5e9;
+  --accent3: #7dd3fc;
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --purple: #a78bfa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* BACKGROUND GRID */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(56,189,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0
+}
+
+.container{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+
+/* HEADER */
+header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2.5rem;gap:1rem;flex-wrap:wrap}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;background:linear-gradient(135deg,#0ea5e9,#38bdf8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;letter-spacing:.5px;flex-shrink:0}
+.header-title{font-size:22px;font-weight:500;color:var(--text)}
+.header-sub{font-size:13px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace}
+.badge{background:rgba(56,189,248,0.12);color:var(--accent);font-size:11px;font-family:'DM Mono',monospace;padding:4px 10px;border-radius:20px;border:1px solid rgba(56,189,248,0.2);align-self:flex-start;margin-top:4px}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.25rem;position:relative;overflow:hidden;transition:border-color .2s}
+.metric:hover{border-color:rgba(56,189,248,0.25)}
+.metric::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent2),var(--accent));opacity:0}
+.metric:first-child::before{opacity:1}
+.metric-label{font-size:11px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;font-family:'DM Mono',monospace}
+.metric-value{font-size:28px;font-weight:500;color:var(--text);line-height:1}
+.metric-note{font-size:11px;color:var(--text3);margin-top:5px}
+.metric-accent{color:var(--accent)}
+
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px}
+.grid-1{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+.card-head{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:8px}
+.card-head::before{content:'';width:3px;height:12px;background:var(--accent);border-radius:2px;display:inline-block}
+
+/* MAP */
+#mapsvg{width:100%;height:auto;display:block}
+.map-wrap{position:relative}
+.tooltip{position:absolute;background:var(--bg2);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 12px;font-size:12px;pointer-events:none;display:none;color:var(--text);z-index:10;font-family:'DM Mono',monospace;white-space:nowrap}
+.tooltip strong{color:var(--accent);display:block;font-size:13px}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* BARS */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar-uf{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--text);width:30px;flex-shrink:0}
+.bar-track{flex:1;background:var(--bg3);border-radius:4px;height:20px;overflow:hidden;position:relative}
+.bar-fill{height:100%;display:flex;align-items:center;padding-left:8px;font-size:10px;font-family:'DM Mono',monospace;font-weight:500;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.bar-n{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;width:20px;text-align:right;flex-shrink:0}
+
+/* REGIONS */
+.region-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.region-item{background:var(--bg3);border-radius:10px;padding:.8rem 1rem;border:1px solid var(--border);transition:border-color .2s;cursor:default}
+.region-item:hover{border-color:rgba(56,189,248,0.2)}
+.region-name{font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:4px}
+.region-count{font-size:20px;font-weight:500;color:var(--text)}
+.region-pct{font-size:11px;color:var(--accent);font-family:'DM Mono',monospace}
+.region-states{font-size:10px;color:var(--text3);margin-top:3px}
+
+/* TIPO */
+.tipo-section{display:flex;flex-direction:column;gap:10px}
+.tipo-row2{display:flex;align-items:center;gap:10px}
+.tipo-label2{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);width:28px}
+.tipo-track{flex:1;background:var(--bg3);border-radius:6px;height:26px;overflow:hidden}
+.tipo-fill{height:100%;display:flex;align-items:center;padding:0 10px;font-size:11px;font-family:'DM Mono',monospace;font-weight:500;border-radius:6px}
+.tipo-info{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;width:90px;text-align:right;flex-shrink:0}
+
+/* CITIES */
+.city-list{display:flex;flex-direction:column;gap:0}
+.city-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.city-row:last-child{border-bottom:none}
+.city-name{color:var(--text2)}
+.city-n{font-family:'DM Mono',monospace;color:var(--accent);font-size:12px;background:rgba(56,189,248,0.1);padding:2px 8px;border-radius:20px}
+
+/* INSIGHTS */
+.insight-list{display:flex;flex-direction:column;gap:0}
+.insight{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}
+.insight:last-child{border-bottom:none}
+.insight-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.insight-text{font-size:13px;color:var(--text2);line-height:1.6}
+.insight-tag{font-size:10px;font-family:'DM Mono',monospace;font-weight:500;margin-bottom:3px}
+
+/* BOTTOM GRID */
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.grid-12{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin-bottom:14px}
+
+/* FADE IN */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.metrics,.grid-2,.grid-3,.grid-12,.grid-1{animation:fadeUp .5s ease both}
+.metrics{animation-delay:.05s}.grid-2{animation-delay:.15s}.grid-3{animation-delay:.25s}.grid-12{animation-delay:.3s}.grid-1{animation-delay:.35s}
+
+/* FOOTER */
+footer{text-align:center;padding:1.5rem 0 1rem;color:var(--text3);font-size:11px;font-family:'DM Mono',monospace;border-top:1px solid var(--border);margin-top:1rem}
+
+/* SECTION DIVIDER */
+.section-sep{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+.section-title{font-size:13px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:3px;height:14px;background:var(--green);border-radius:2px;display:inline-block}
+
+/* EQUIP TABLE */
+.equip-table{width:100%;border-collapse:collapse;font-size:12px}
+.equip-table th{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--border)}
+.equip-table td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.equip-table tr:last-child td{border-bottom:none}
+.equip-table tr:hover td{background:rgba(255,255,255,0.02)}
+.equip-name{color:var(--text);font-weight:500}
+.badge-grupo{font-size:10px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.badge-eletro{background:rgba(56,189,248,0.1);color:#38bdf8}
+.badge-diag{background:rgba(167,139,250,0.1);color:#a78bfa}
+.badge-acess{background:rgba(52,211,153,0.1);color:#34d399}
+.stock-pill{font-size:10px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:20px;text-align:center}
+.stock-ok{background:rgba(52,211,153,0.12);color:#34d399}
+.stock-low{background:rgba(251,191,36,0.12);color:#fbbf24}
+.stock-out{background:rgba(248,113,113,0.12);color:#f87171}
+.custo-val{font-family:'DM Mono',monospace;color:var(--text2);text-align:right}
+
+/* GAUGE / UTIL */
+.util-wrap{display:flex;align-items:center;gap:12px;margin-top:12px}
+.util-circle{position:relative;width:80px;height:80px;flex-shrink:0}
+.util-circle svg{width:80px;height:80px;transform:rotate(-90deg)}
+.util-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:500;color:var(--green);font-family:'DM Mono',monospace}
+.util-desc{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* GRID 3 cols for inventory metrics */
+.inv-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+
+@media(max-width:900px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-12{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:1fr 1fr}
+  .inv-metrics{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:560px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr}
+  .inv-metrics{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-left">
+      <div class="logo">TV</div>
+      <div>
+        <div class="header-title">Tropus Vet — Clientes & Inventário</div>
+        <div class="header-sub">clientes.xlsx + produtos.xlsx · março/2026</div>
+      </div>
+    </div>
+    <div class="badge">Março 2026</div>
+  </header>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Total de clientes</div>
+      <div class="metric-value">61</div>
+      <div class="metric-note">PJ + PF</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Estados atendidos</div>
+      <div class="metric-value">16</div>
+      <div class="metric-note">de 27 possíveis</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Maior concentração</div>
+      <div class="metric-value"><span class="metric-accent">SP</span></div>
+      <div class="metric-note">29 clientes — 47%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Regiões cobertas</div>
+      <div class="metric-value">5/5</div>
+      <div class="metric-note">presença nacional</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- MAP -->
+    <div class="card">
+      <div class="card-head">Mapa — clientes por estado</div>
+      <div class="map-wrap">
+        <svg id="mapsvg" viewBox="0 0 520 580" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="tooltip" id="tip"></div>
+      </div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1e3a5f"></div>sem cliente</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1a5a8a"></div>1–2</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1e7bc4"></div>3–5</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>16+</div>
+      </div>
+    </div>
+
+    <!-- RIGHT COL -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head">Top estados</div>
+        <div id="bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">Por regiões</div>
+        <div class="region-grid" id="regions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-12">
+    <!-- CIDADES -->
+    <div class="card">
+      <div class="card-head">Top cidades</div>
+      <div class="city-list" id="cities"></div>
+    </div>
+    <!-- TIPO + INSIGHTS -->
+    <div class="card">
+      <div class="card-head">Tipo de cliente</div>
+      <div class="tipo-section" id="tipos" style="margin-bottom:1.25rem"></div>
+      <div class="card-head" style="margin-top:.5rem">Perfil da base</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7">
+        70% da base é <strong style="color:var(--text)">Pessoa Jurídica</strong> — clínicas, hospitais veterinários e pet shops. Os 30% PF são veterinários autônomos que funcionam como potenciais canais de indicação e prescritores.
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-1">
+    <div class="card">
+      <div class="card-head">Oportunidades de expansão — clientes</div>
+      <div class="insight-list" id="insights"></div>
+    </div>
+  </div>
+
+  <hr class="section-sep">
+  <div class="section-title">Inventário de Equipamentos</div>
+
+  <!-- INVENTORY METRICS -->
+  <div class="inv-metrics">
+    <div class="metric">
+      <div class="metric-label">Equipamentos alugados</div>
+      <div class="metric-value"><span class="metric-accent">254</span></div>
+      <div class="metric-note">em campo com clientes</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Valor do inventário</div>
+      <div class="metric-value" style="font-size:20px">R$&nbsp;1,97M</div>
+      <div class="metric-note">custo total cadastrado</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">SKUs cadastrados</div>
+      <div class="metric-value">454</div>
+      <div class="metric-note">itens no catálogo</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Taxa de utilização</div>
+      <div class="metric-value" style="color:var(--green)">80%</div>
+      <div class="metric-note">254 de 316 unidades</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Equipamento líder</div>
+      <div class="metric-value" style="font-size:16px">SDA101</div>
+      <div class="metric-note">126 unidades · Bomba Infusão</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- EQUIPAMENTOS TABLE -->
+    <div class="card">
+      <div class="card-head">Top equipamentos — carteira</div>
+      <table class="equip-table" id="equip-table">
+        <thead>
+          <tr>
+            <th>Equipamento</th>
+            <th>Grupo</th>
+            <th style="text-align:center">Total</th>
+            <th style="text-align:center">Estoque</th>
+            <th style="text-align:right">Custo unit.</th>
+          </tr>
+        </thead>
+        <tbody id="equip-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- UTILIZATION + COMPOSITION -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head">Taxa de utilização</div>
+        <div class="util-wrap">
+          <div class="util-circle">
+            <svg viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8"/>
+              <circle cx="40" cy="40" r="30" fill="none" stroke="#34d399" stroke-width="8"
+                stroke-dasharray="188.5" stroke-dashoffset="37.7" stroke-linecap="round"/>
+            </svg>
+            <div class="util-num">80%</div>
+          </div>
+          <div class="util-desc">
+            <strong style="color:var(--text);display:block;margin-bottom:4px">254 de 316 unidades alocadas</strong>
+            Alta utilização indica demanda saudável. Manter reserva estratégica de ~20% permite resposta rápida a novos contratos sem tempo de espera.
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">Composição do inventário</div>
+        <div id="inv-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">Maior valor unitário</div>
+        <div id="high-value"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-1">
+    <div class="card">
+      <div class="card-head">Insights — inventário & operação</div>
+      <div class="insight-list" id="inv-insights"></div>
+    </div>
+  </div>
+
+  <footer>Tropus Vet · Relatório gerado em março/2026 · 61 clientes · 16 estados · 254 equipamentos alugados</footer>
+</div>
+
+<script>
+const stateData = {SP:29,RS:4,RJ:4,SC:4,MG:3,MS:2,PI:2,PA:2,PE:2,PR:2,ES:2,BA:1,AC:1,MT:1,DF:1,MA:1};
+const total = 61;
+
+const stateCoords = {
+  AC:{cx:72,cy:300},AM:{cx:110,cy:205},RR:{cx:155,cy:110},PA:{cx:240,cy:175},AP:{cx:278,cy:98},
+  TO:{cx:278,cy:265},MA:{cx:322,cy:182},PI:{cx:348,cy:228},CE:{cx:388,cy:182},RN:{cx:418,cy:196},
+  PB:{cx:408,cy:214},PE:{cx:392,cy:234},AL:{cx:408,cy:254},SE:{cx:402,cy:268},BA:{cx:372,cy:305},
+  MT:{cx:195,cy:308},GO:{cx:265,cy:320},DF:{cx:278,cy:332},MG:{cx:322,cy:368},ES:{cx:374,cy:380},
+  RJ:{cx:348,cy:408},SP:{cx:283,cy:400},PR:{cx:255,cy:442},SC:{cx:265,cy:472},RS:{cx:245,cy:510},
+  MS:{cx:213,cy:398},RO:{cx:130,cy:295},RO_:{cx:130,cy:295}
+};
+
+function colorFor(n){
+  if(!n)return'#1e3a5f';
+  if(n<=2)return'#1a5a8a';
+  if(n<=5)return'#1e7bc4';
+  if(n<=15)return'#2ea8e8';
+  return'#38bdf8';
+}
+function textColor(n){
+  if(!n)return'rgba(255,255,255,0.25)';
+  if(n<=5)return'rgba(255,255,255,0.9)';
+  return'#0b0f1a';
+}
+
+const svg = document.getElementById('mapsvg');
+const tip = document.getElementById('tip');
+const allStates = ['AC','AM','RR','PA','AP','TO','MA','PI','CE','RN','PB','PE','AL','SE','BA','MT','GO','DF','MG','ES','RJ','SP','PR','SC','RS','MS','RO'];
+
+allStates.forEach(uf => {
+  const c = stateCoords[uf];
+  if(!c)return;
+  const n = stateData[uf]||0;
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.style.cursor='pointer';
+
+  const r = n>=16?32:n>=6?24:n>=3?19:n>=1?15:12;
+
+  const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circle.setAttribute('cx',c.cx); circle.setAttribute('cy',c.cy); circle.setAttribute('r',r);
+  circle.setAttribute('fill',colorFor(n));
+  circle.setAttribute('stroke',n>0?'rgba(56,189,248,0.4)':'rgba(56,189,248,0.1)');
+  circle.setAttribute('stroke-width',n>0?'1.5':'1');
+  g.appendChild(circle);
+
+  const ufText = document.createElementNS('http://www.w3.org/2000/svg','text');
+  ufText.setAttribute('x',c.cx); ufText.setAttribute('y',n>0?c.cy-5:c.cy);
+  ufText.setAttribute('text-anchor','middle'); ufText.setAttribute('dominant-baseline','central');
+  ufText.setAttribute('font-size',n>=16?'11':'9.5');
+  ufText.setAttribute('fill',textColor(n)); ufText.setAttribute('font-family','DM Mono,monospace');
+  ufText.setAttribute('font-weight','500'); ufText.textContent=uf;
+  g.appendChild(ufText);
+
+  if(n>0){
+    const num = document.createElementNS('http://www.w3.org/2000/svg','text');
+    num.setAttribute('x',c.cx); num.setAttribute('y',c.cy+8);
+    num.setAttribute('text-anchor','middle'); num.setAttribute('font-size','8.5');
+    num.setAttribute('fill',textColor(n)); num.setAttribute('font-family','DM Mono,monospace');
+    num.textContent=n; g.appendChild(num);
+  }
+
+  g.addEventListener('mouseenter',()=>{
+    const pct=n?Math.round(n/total*100):0;
+    tip.innerHTML=`<strong>${uf}</strong>${n} cliente${n!==1?'s':''} · ${pct}% da base`;
+    tip.style.display='block';
+  });
+  g.addEventListener('mousemove',e=>{
+    const wr=svg.parentElement.getBoundingClientRect();
+    tip.style.left=(e.clientX-wr.left+12)+'px';
+    tip.style.top=(e.clientY-wr.top-38)+'px';
+  });
+  g.addEventListener('mouseleave',()=>{tip.style.display='none'});
+  svg.appendChild(g);
+});
+
+// BARS
+const barColors = ['#38bdf8','#29aee8','#1e9cd8','#1588c0','#0f74a8','#0a6090','#074d78'];
+const sorted = Object.entries(stateData).sort((a,b)=>b[1]-a[1]);
+const maxN = sorted[0][1];
+const barsEl = document.getElementById('bars');
+sorted.forEach(([uf,n],i)=>{
+  const pct=Math.round(n/total*100);
+  const w=Math.round(n/maxN*100);
+  const col=barColors[Math.min(i,barColors.length-1)];
+  barsEl.innerHTML+=`
+    <div class="bar-row">
+      <div class="bar-uf">${uf}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${w}%;background:${col};color:${i<2?'#0b0f1a':'rgba(255,255,255,.8)'}">${pct}%</div>
+      </div>
+      <div class="bar-n">${n}</div>
+    </div>`;
+});
+
+// REGIÕES
+const regs = [
+  {name:'Sudeste',n:(stateData.SP||0)+(stateData.RJ||0)+(stateData.MG||0)+(stateData.ES||0),states:'SP · RJ · MG · ES'},
+  {name:'Sul',n:(stateData.PR||0)+(stateData.SC||0)+(stateData.RS||0),states:'PR · SC · RS'},
+  {name:'Nordeste',n:(stateData.BA||0)+(stateData.PE||0)+(stateData.PI||0)+(stateData.MA||0)+(stateData.CE||0)+(stateData.RN||0)+(stateData.PB||0)+(stateData.AL||0)+(stateData.SE||0),states:'BA · PE · PI · MA'},
+  {name:'Centro-Oeste',n:(stateData.MS||0)+(stateData.MT||0)+(stateData.GO||0)+(stateData.DF||0),states:'MS · MT · DF'},
+  {name:'Norte',n:(stateData.PA||0)+(stateData.AC||0)+(stateData.AM||0)+(stateData.RR||0)+(stateData.AP||0)+(stateData.TO||0),states:'PA · AC'},
+];
+const regEl=document.getElementById('regions');
+regs.forEach(r=>{
+  const pct=Math.round(r.n/total*100);
+  regEl.innerHTML+=`<div class="region-item">
+    <div class="region-name">${r.name}</div>
+    <div class="region-count">${r.n} <span class="region-pct">${pct}%</span></div>
+    <div class="region-states">${r.states}</div>
+  </div>`;
+});
+
+// CIDADES
+const cities = [
+  ['São Paulo','SP',12],['Rio de Janeiro','RJ',3],['Sorocaba','SP',3],['Porto Alegre','RS',2],
+  ['Santo André','SP',2],['Curitiba','PR',2],['Florianópolis','SC',1],['Belo Horizonte','MG',1],
+  ['Belém','PA',1],['Salvador','BA',1],['Campo Grande','MS',1],['Brasília','DF',1],
+];
+const citiesEl=document.getElementById('cities');
+cities.forEach(([city,uf,n])=>{
+  citiesEl.innerHTML+=`<div class="city-row">
+    <span class="city-name">${city} <span style="color:var(--text3);font-size:11px;font-family:'DM Mono',monospace">${uf}</span></span>
+    <span class="city-n">${n}</span>
+  </div>`;
+});
+
+// TIPOS
+const tiposEl=document.getElementById('tipos');
+tiposEl.innerHTML=`
+  <div class="tipo-row2">
+    <div class="tipo-label2">PJ</div>
+    <div class="tipo-track"><div class="tipo-fill" style="width:70%;background:linear-gradient(90deg,#1e7bc4,#38bdf8);color:#0b0f1a">Pessoa Jurídica</div></div>
+    <div class="tipo-info">43 · 70%</div>
+  </div>
+  <div class="tipo-row2">
+    <div class="tipo-label2">PF</div>
+    <div class="tipo-track"><div class="tipo-fill" style="width:30%;background:#1e3a5f;color:rgba(255,255,255,.8)">Pessoa Física</div></div>
+    <div class="tipo-info">18 · 30%</div>
+  </div>`;
+
+// INSIGHTS — clientes
+const insightsData=[
+  {tag:'PRIORIDADE ALTA',col:'#f87171',bg:'rgba(248,113,113,0.12)',text:'Norte e Centro-Oeste: apenas 5 clientes em 7 estados. São mercados praticamente inexplorados com alta demanda por equipamentos veterinários. Potencial imediato de prospecção ativa em RO, AM, GO e TO.'},
+  {tag:'OPORTUNIDADE',col:'#fbbf24',bg:'rgba(251,191,36,0.12)',text:'Nordeste: presença em apenas 4 dos 9 estados (BA, PE, PI, MA). CE, RN, AL e SE não têm nenhum cliente ainda — região com crescente polo agropecuário e veterinário.'},
+  {tag:'EXPANSÃO SUL',col:'#34d399',bg:'rgba(52,211,153,0.12)',text:'Sul tem boa tração em SC e RS (4 clientes cada), mas Paraná tem apenas 2. PR é o 5º estado mais populoso do Brasil e tem mercado vet robusto — foco imediato recomendado.'},
+  {tag:'CORE — MANTER',col:'#38bdf8',bg:'rgba(56,189,248,0.12)',text:'Sudeste representa 38 clientes (62% da base) e SP sozinho 47%. Manter qualidade de atendimento e aprofundar penetração no interior paulista e no Rio de Janeiro.'},
+  {tag:'CANAL PF',col:'#a78bfa',bg:'rgba(167,139,250,0.12)',text:'18 veterinários PF cadastrados são potenciais prescritores e canais de indicação B2B. Programa de relacionamento dedicado a esse segmento pode acelerar aquisição de novos clientes PJ.'},
+];
+const insEl=document.getElementById('insights');
+insightsData.forEach(ins=>{
+  insEl.innerHTML+=`<div class="insight">
+    <div class="insight-icon" style="background:${ins.bg}">
+      <div style="width:8px;height:8px;border-radius:50%;background:${ins.col}"></div>
+    </div>
+    <div>
+      <div class="insight-tag" style="color:${ins.col}">${ins.tag}</div>
+      <div class="insight-text">${ins.text}</div>
+    </div>
+  </div>`;
+});
+
+// ===== INVENTÁRIO =====
+const equipData = [
+  {nome:'Bomba de Infusão SDA101',grupo:'Eletromédicos',total:126,estoque:5,custo:'R$ 3.187'},
+  {nome:'Bomba de Seringa SDA405',grupo:'Eletromédicos',total:26,estoque:1,custo:'R$ 3.300'},
+  {nome:'Bomba de Seringa SDA403',grupo:'Eletromédicos',total:14,estoque:2,custo:'R$ 3.450'},
+  {nome:'Monitor Multiparamétrico 8 HDMI',grupo:'Eletromédicos',total:11,estoque:2,custo:'R$ 5.000'},
+  {nome:'Sensor CO₂ / Capnógrafo',grupo:'Eletromédicos',total:9,estoque:1,custo:'R$ 4.500'},
+  {nome:'Monitor Multiparamétrico 7',grupo:'Eletromédicos',total:6,estoque:2,custo:'R$ 4.500'},
+  {nome:'Monitor Multiparamétrico 12s',grupo:'Eletromédicos',total:5,estoque:0,custo:'R$ 5.000'},
+  {nome:'DR Mars 1717V — Painel DR',grupo:'Diagnóstico por Imagem',total:4,estoque:1,custo:'R$ 44.401'},
+  {nome:'RAIO-X Portátil Canis 5C',grupo:'Diagnóstico por Imagem',total:4,estoque:1,custo:'R$ 19.870'},
+  {nome:'BPU50C VET — Ultrassom',grupo:'Diagnóstico por Imagem',total:4,estoque:0,custo:'—'},
+];
+
+const tbody = document.getElementById('equip-tbody');
+equipData.forEach(eq=>{
+  const grupoClass = eq.grupo==='Eletromédicos'?'badge-eletro':eq.grupo==='Diagnóstico por Imagem'?'badge-diag':'badge-acess';
+  const grupoLabel = eq.grupo==='Diagnóstico por Imagem'?'Diagnóstico Img':eq.grupo;
+  let stockClass='stock-ok', stockLabel=`${eq.estoque} disp.`;
+  if(eq.estoque===0){stockClass='stock-out';stockLabel='Sem estoque'}
+  else if(eq.estoque<=1){stockClass='stock-low';stockLabel=`${eq.estoque} disp.`}
+  tbody.innerHTML+=`<tr>
+    <td class="equip-name">${eq.nome}</td>
+    <td><span class="badge-grupo ${grupoClass}">${grupoLabel}</span></td>
+    <td style="text-align:center;font-family:'DM Mono',monospace;color:var(--text)">${eq.total}</td>
+    <td style="text-align:center"><span class="stock-pill ${stockClass}">${stockLabel}</span></td>
+    <td class="custo-val">${eq.custo}</td>
+  </tr>`;
+});
+
+// COMPOSIÇÃO POR GRUPO
+const invBarsData = [
+  {label:'Eletromédicos',n:229,col:'#38bdf8'},
+  {label:'Acessório Diag. Imagem',n:161,col:'#a78bfa'},
+  {label:'Diagnóstico por Imagem',n:24,col:'#34d399'},
+];
+const invBarsEl=document.getElementById('inv-bars');
+const maxInv=229;
+invBarsData.forEach(b=>{
+  const w=Math.round(b.n/maxInv*100);
+  invBarsEl.innerHTML+=`<div class="bar-row">
+    <div style="width:130px;font-size:11px;color:var(--text2);flex-shrink:0">${b.label}</div>
+    <div class="bar-track" style="flex:1">
+      <div class="bar-fill" style="width:${w}%;background:${b.col};color:#0b0f1a">${b.n}</div>
+    </div>
+  </div>`;
+});
+
+// ALTO VALOR
+const highValData = [
+  {nome:'Arco Cirúrgico',val:'R$ 120.000'},
+  {nome:'DR Mars 1417V',val:'R$ 65.000'},
+  {nome:'DR Icrx – Climeve',val:'R$ 60.000'},
+  {nome:'DR Mars 1717V',val:'R$ 44.401'},
+  {nome:'CR Agfa 10',val:'R$ 40.000'},
+  {nome:'Ultrassom Doppler Apogee 1000v',val:'R$ 39.000'},
+];
+const hvEl=document.getElementById('high-value');
+highValData.forEach((h,i)=>{
+  hvEl.innerHTML+=`<div class="city-row">
+    <span class="city-name" style="font-size:12px">${h.nome}</span>
+    <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--amber)">${h.val}</span>
+  </div>`;
+});
+
+// INSIGHTS INVENTÁRIO
+const invInsights=[
+  {tag:'ESTOQUE CRÍTICO',col:'#f87171',bg:'rgba(248,113,113,0.12)',text:'Monitor Multiparamétrico 12s (5 unidades) está com estoque zero. BPU50C VET também sem disponibilidade imediata. Ambos têm alta demanda — reposição deve ser priorizada para não perder contratos.'},
+  {tag:'BOMBA SDA101 — CORE',col:'#38bdf8',bg:'rgba(56,189,248,0.12)',text:'Bomba de Infusão SDA101 é o equipamento mais rentável da carteira: 126 unidades cadastradas, das quais apenas 5 disponíveis em estoque. É o motor do negócio e qualquer ruptura de manutenção impacta diretamente a receita.'},
+  {tag:'INVENTÁRIO DE ALTO VALOR',col:'#fbbf24',bg:'rgba(251,191,36,0.12)',text:'Equipamentos de diagnóstico por imagem concentram o maior valor unitário (Arco Cirúrgico R$120k, painéis DR R$44–65k). São apenas 24 SKUs mas representam R$827k em custo — exigem controle rigoroso e manutenção preventiva.'},
+  {tag:'UTILIZAÇÃO SAUDÁVEL',col:'#34d399',bg:'rgba(52,211,153,0.12)',text:'Taxa de utilização de 80% é excelente para o modelo de locação. A reserva de ~20% (62 unidades) garante reposição rápida em casos de manutenção e abre margem para 4–6 novos contratos simultâneos sem necessidade de compras imediatas.'},
+  {tag:'MÉDIA DE EQUIPAMENTOS/CLIENTE',col:'#a78bfa',bg:'rgba(167,139,250,0.12)',text:'Com 254 equipamentos e 61 clientes, a média é de 4,2 equipamentos por cliente. Clientes que operam com mais de 5 equipamentos são candidatos ideais para contratos de manutenção preventiva e pacotes de upgrade.'},
+  {tag:'OPORTUNIDADE CROSS-SELL',col:'#fbbf24',bg:'rgba(251,191,36,0.12)',text:'Clientes com Bomba de Infusão SDA101 são candidatos naturais para locação de Monitor Multiparamétrico — o conjunto monitor + bomba é a base de qualquer UTI veterinária. Mapeamento de quais clientes têm apenas um dos dois abre rota direta de ampliação de contrato.'},
+];
+const invInsEl=document.getElementById('inv-insights');
+invInsights.forEach(ins=>{
+  invInsEl.innerHTML+=`<div class="insight">
+    <div class="insight-icon" style="background:${ins.bg}">
+      <div style="width:8px;height:8px;border-radius:50%;background:${ins.col}"></div>
+    </div>
+    <div>
+      <div class="insight-tag" style="color:${ins.col}">${ins.tag}</div>
+      <div class="insight-text">${ins.text}</div>
+    </div>
+  </div>`;
+});
+</script>
+</body>
+</html>
